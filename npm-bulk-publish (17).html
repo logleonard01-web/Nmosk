@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>npm bulk publisher</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0e0e;--surface:#161616;--surface2:#1e1e1e;--border:#2a2a2a;--border-bright:#3a3a3a;--red:#ff3b3b;--red-dim:rgba(255,59,59,0.12);--green:#00e5a0;--green-dim:rgba(0,229,160,0.1);--amber:#ffb800;--text:#f0f0f0;--text-mid:#888;--text-dim:#444;--mono:'IBM Plex Mono',monospace;--display:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;padding:48px 24px 80px}
+.wrap{max-width:860px;margin:0 auto}
+header{margin-bottom:40px;border-bottom:1px solid var(--border);padding-bottom:24px}
+h1{font-family:var(--display);font-size:clamp(2rem,5vw,3.2rem);font-weight:800;letter-spacing:-1px;line-height:1}
+h1 .red{color:var(--red)}
+.sub{font-size:11px;color:var(--text-mid);letter-spacing:3px;text-transform:uppercase;margin-top:10px}
+.notice{border:1px solid var(--amber);border-left:3px solid var(--amber);background:rgba(255,184,0,0.06);padding:12px 16px;font-size:12px;color:#ffd166;line-height:1.8;margin-bottom:32px}
+.notice code{background:var(--surface2);padding:1px 6px;font-size:11px}
+.notice a{color:var(--amber)}
+.steps{display:flex;gap:1px;background:var(--border);margin-bottom:36px;overflow:hidden;border-radius:4px}
+.step{flex:1;background:var(--surface);padding:14px 16px}
+.step-n{font-family:var(--display);font-size:1.8rem;font-weight:800;color:var(--red);line-height:1;margin-bottom:4px}
+.step-t{font-size:11px;color:var(--text-mid);line-height:1.5}
+.slabel{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:28px}
+@media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:7px}
+label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--text-mid)}
+input,select{background:var(--surface);border:1px solid var(--border-bright);color:var(--text);font-family:var(--mono);font-size:13px;padding:10px 12px;outline:none;width:100%;border-radius:0;-webkit-appearance:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 3px var(--red-dim)}
+textarea{background:var(--surface);border:1px solid var(--border-bright);color:#7ec897;font-family:var(--mono);font-size:12px;padding:14px;outline:none;resize:vertical;min-height:200px;line-height:1.7;width:100%;border-radius:0;transition:border-color .15s}
+textarea:focus{border-color:var(--red)}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0 36px}
+.btn-main{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:14px 32px;background:var(--red);color:#fff;border:none;cursor:pointer;transition:background .15s,transform .1s}
+.btn-main:hover{background:#ff5555;transform:translateY(-1px)}
+.btn-sec{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:12px 20px;background:transparent;color:var(--text-mid);border:1px solid var(--border-bright);cursor:pointer;transition:all .15s}
+.btn-sec:hover{border-color:var(--text);color:var(--text)}
+.hidden{display:none}
+.out-card{background:var(--surface);border:1px solid var(--border);margin-bottom:20px}
+.out-card-head{background:var(--surface2);border-bottom:1px solid var(--border);font-size:9px;letter-spacing:3px;text-transform:uppercase;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;color:var(--text-mid)}
+.out-card-body{padding:20px}
+.cmd{background:#0a0a0a;color:#a8ff78;font-family:var(--mono);font-size:13px;padding:12px 14px;display:block;margin:8px 0;position:relative;cursor:pointer;border:1px solid var(--border)}
+.cmd::after{content:'click to copy';position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:9px;letter-spacing:1px;color:#444;text-transform:uppercase}
+.cmd.copied::after{content:'copied!';color:#a8ff78}
+.run-steps{display:flex;flex-direction:column;gap:18px}
+.run-step{display:flex;gap:14px;font-size:12px;line-height:1.8;color:var(--text-mid)}
+.run-step-n{background:var(--red);color:#fff;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:3px}
+.success{background:var(--green-dim);border:1px solid var(--green);color:var(--green);font-size:12px;padding:12px 16px;display:flex;align-items:center;gap:10px;margin-top:16px}
+.pkg-group{background:var(--surface);border:1px solid var(--border);margin-bottom:8px}
+.pkg-name{background:var(--surface2);padding:8px 14px;font-size:13px;font-weight:600;color:var(--text);border-bottom:1px solid var(--border)}
+.cdn-row{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--border)}
+.cdn-row:last-child{border-bottom:none}
+.cdn-label{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-dim);min-width:64px}
+.cdn-url{font-size:12px;color:var(--red);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdn-copy{background:transparent;border:1px solid var(--border-bright);color:var(--text-mid);font-family:var(--mono);font-size:10px;padding:3px 8px;cursor:pointer;flex-shrink:0;text-transform:uppercase;letter-spacing:1px}
+.preview-list{max-height:420px;overflow-y:auto}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border-bright)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>npm <span class="red">bulk</span><br>publisher</h1>
+    <div class="sub">Paste HTML · auto-wraps to JS · publishes · gives CDN links</div>
+  </header>
+  <div class="notice">
+    <strong>⚠ Token type matters:</strong> Use a <strong>Classic Automation token</strong> — NOT a Granular token. Granular tokens cause <code>E404 Not Found</code> when publishing new packages. Go to <a href="https://www.npmjs.com/settings/~/tokens" target="_blank">npmjs.com → Access Tokens → Generate New Token → Classic → Automation</a>.<br>
+    Then paste your HTML below, set your prefix, click Generate Script, save it as <code>publish-npm.js</code>, and run it.
+  </div>
+  <div class="steps">
+    <div class="step"><div class="step-n">01</div><div class="step-t">Run <code>npm login</code> in terminal first</div></div>
+    <div class="step"><div class="step-n">02</div><div class="step-t">Paste HTML + set prefix, click Generate</div></div>
+    <div class="step"><div class="step-n">03</div><div class="step-t">Copy script → Notepad → Save As publish-npm.js (All Files)</div></div>
+    <div class="step"><div class="step-n">04</div><div class="step-t">Run <code>node publish-npm.js</code> → open npm-cdn-links.html</div></div>
+  </div>
+
+  <div class="slabel">Config</div>
+  <div class="grid2">
+    <div class="field"><label>npm token (Classic, Automation)</label><input type="password" id="token" placeholder="npm_xxxxxxxxxxxxxxxxxxxx"></div>
+    <div class="field"><label>Package name prefix</label><input type="text" id="prefix" placeholder="mypackage" oninput="updateSuffixPreview()"></div>
+  </div>
+  <div class="grid3">
+    <div class="field"><label>Number of packages</label><input type="number" id="count" value="10" min="1" max="500"></div>
+    <div class="field"><label>Delay between publishes (ms)</label><input type="number" id="delay" value="8000" min="500" max="120000" step="500"></div>
+    <div class="field"><label>Suffix format</label>
+      <select id="suffixLen">
+        <option value="4" id="opt4">4 chars — mypackage-a3k9</option>
+        <option value="6" selected id="opt6">6 chars — mypackage-a3k9x2</option>
+        <option value="8" id="opt8">8 chars — mypackage-a3k9x2m1</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="slabel">Your HTML (paste your full site here)</div>
+  <textarea id="code" spellcheck="false" style="margin-bottom:28px" placeholder="Paste your HTML here..."></textarea>
+
+  <div class="btn-row">
+    <button class="btn-main" onclick="generate()">Generate Script</button>
+    <button class="btn-sec hidden" id="previewBtn" onclick="togglePreview()">Preview CDN links</button>
+    <button class="btn-sec hidden" id="copyAllBtn" onclick="copyAllLinks()">Copy all links</button>
+  </div>
+
+  <div class="hidden" id="scriptSection">
+    <div class="slabel" style="margin-bottom:12px">Your publish-npm.js — copy, save as publish-npm.js in Notepad (File → Save As → All Files), then run with node</div>
+    <textarea id="scriptOut" readonly style="height:180px;color:#a8ff78;background:#0a0a0a;margin-bottom:10px"></textarea>
+    <div style="display:flex;gap:10px;margin-bottom:32px">
+      <button class="btn-sec" onclick="copyScript()">Copy script</button>
+    </div>
+    <div class="out-card">
+      <div class="out-card-head"><span>Then run it in terminal</span><span style="color:var(--green)">node.js required</span></div>
+      <div class="out-card-body">
+        <div class="run-steps">
+          <div class="run-step"><div class="run-step-n">1</div><div>Make sure you're logged in:<div class="cmd" onclick="copyCmd(this)">npm login</div></div></div>
+          <div class="run-step"><div class="run-step-n">2</div><div>Open Notepad, paste the script, File → Save As → name it <strong>publish-npm.js</strong>, set type to <strong>All Files</strong></div></div>
+          <div class="run-step"><div class="run-step-n">3</div><div>Go to where you saved it and run:<div class="cmd" onclick="copyCmd(this)">cd %USERPROFILE%\Downloads</div><div class="cmd" onclick="copyCmd(this)">node publish-npm.js</div></div></div>
+          <div class="run-step"><div class="run-step-n">4</div><div>When done, open your links:<div class="cmd" onclick="copyCmd(this)">start npm-cdn-links.html</div></div></div>
+        </div>
+        <div class="success">&#10003; <span id="successMsg"></span></div>
+      </div>
+    </div>
+    <div class="hidden" id="previewWrap" style="margin-top:16px">
+      <div class="slabel" id="previewTitle" style="margin-bottom:12px"></div>
+      <div class="preview-list" id="previewList"></div>
+    </div>
+  </div>
+</div>
+
+<script id="nodeTemplate" type="text/template">
+
+// NPM BULK PUBLISHER
+// Run: node publish-npm.js
+
+var execSync = require('child_process').execSync;
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+
+
+var TOKEN = __TOKEN__;
+var DELAY_MS = __DELAY__;
+var INDEX_JS = __INDEX_JS__;
+var HTML = __HTML__;
+var NAMES = __NAMES__;
+
+var CDNS = function(name) {
+  return [
+    'https://esm.sh/' + name + '/index.html',
+    'https://unpkg.com/' + name + '/index.html'
+  ];
+};
+
+var sleep = function(ms) { return new Promise(function(r) { setTimeout(r, ms); }); };
+var npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+
+async function publishOne(pkgName) {
+  var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'npm-pub-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'index.js'), INDEX_JS, 'utf8');
+    fs.writeFileSync(path.join(dir, 'index.html'), HTML, 'utf8');
+    var pkg = { name: pkgName, version: '1.0.0', main: 'index.js', description: 'npm bulk publisher', license: 'MIT' };
+    fs.writeFileSync(path.join(dir, '.npmrc'), '//registry.npmjs.org/:_authToken=' + TOKEN + '\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg, null, 2), 'utf8');
+
+    var maxRetries = 8;
+    for (var attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        execSync(npmCmd + ' publish --access public', { cwd: dir, stdio: 'pipe', timeout: 60000 });
+        return CDNS(pkgName);
+      } catch(e) {
+        var msg = (e.stderr || e.stdout || e.message || '').toString();
+        if (msg.indexOf('E429') !== -1 || msg.indexOf('429') !== -1 || msg.indexOf('rate limit') !== -1) {
+          console.log('\n  [RATE LIMITED] Waiting 25s before retry ' + attempt + '/' + maxRetries + '...');
+          await sleep(25000);
+          if (attempt === maxRetries) throw e;
+        } else {
+          process.stdout.write(msg);
+          throw e;
+        }
+      }
+    }
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch(e) {}
+  }
+}
+
+function saveResults(results) {
+  var cdnLabels = ['esm.sh', 'unpkg'];
+  var rows = results.map(function(r, i) {
+    var linkRows = r.links.map(function(l, li) {
+      var isFirst = li === 0;
+      var numCell = isFirst
+        ? '<td rowspan="' + r.links.length + '" style="padding:10px 16px;color:#aaa;font-family:monospace;vertical-align:top;border-bottom:2px solid #ddd;width:40px">' + String(i+1).padStart(3,'0') + '</td>'
+        : '';
+      var nameCell = isFirst
+        ? '<td rowspan="' + r.links.length + '" style="padding:10px 16px;font-family:monospace;font-weight:700;vertical-align:top;border-bottom:2px solid #ddd;width:160px;color:#111">' + r.name + '</td>'
+        : '';
+      var borderStyle = li === r.links.length - 1 ? 'border-bottom:2px solid #ddd' : 'border-bottom:1px solid #f0f0f0';
+      return '<tr>' + numCell + nameCell +
+        '<td style="padding:5px 16px;width:80px;font-family:monospace;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:1px;' + borderStyle + '">' + (cdnLabels[li] || '') + '</td>' +
+        '<td style="padding:5px 16px;' + borderStyle + '"><a href="' + l + '" style="color:#1155cc;font-family:monospace;font-size:13px">' + l + '</a></td>' +
+        '</tr>';
+    }).join('');
+    return linkRows;
+  }).join('\n');
+  var page = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>npm CDN links</title>' +
+    '<style>body{font-family:sans-serif;padding:32px;background:#fafafa}table{border-collapse:collapse;width:100%}tr:hover td{background:#f5f5f5}</style>' +
+    '</head><body><h2 style="margin-bottom:6px">' + results.length + ' packages published</h2>' +
+    '<p style="font-family:monospace;font-size:12px;color:#888;margin-bottom:24px">Ctrl+A, Ctrl+C — paste into Google Docs for clickable links</p>' +
+    '<table>' + rows + '</table><p style="font-family:monospace;font-size:11px;color:#aaa;margin-top:20px">' + new Date().toLocaleString() + '</p></body></html>';
+  fs.writeFileSync('npm-cdn-links.html', page, 'utf8');
+  fs.writeFileSync('npm-cdn-links.txt', results.map(function(r) { return r.name + '\n' + r.links.join('\n'); }).join('\n\n'), 'utf8');
+}
+
+async function main() {
+  console.log('\n' + '='.repeat(54));
+  console.log('  NPM BULK PUBLISHER — ' + NAMES.length + ' packages');
+  console.log('='.repeat(54) + '\n');
+  var ok = [], fail = [];
+  for (var i = 0; i < NAMES.length; i++) {
+    var name = NAMES[i];
+    process.stdout.write('[' + String(i+1).padStart(3,'0') + '/' + NAMES.length + '] ' + name + ' ... ');
+    try {
+      var links = await publishOne(name);
+      ok.push({ name: name, links: links });
+      console.log('OK');
+      links.forEach(function(l) { console.log('    ' + l); });
+    } catch(e) {
+      fail.push(name);
+      console.log('FAIL');
+    }
+    if (i < NAMES.length - 1) await sleep(DELAY_MS);
+  }
+  console.log('\nDone! ' + ok.length + ' published, ' + fail.length + ' failed.');
+  if (ok.length > 0) { saveResults(ok); console.log('Saved: npm-cdn-links.html'); }
+}
+
+main().catch(function(e) { console.error(e); process.exit(1); });
+</script>
+
+<script>
+var generatedNames = [];
+var previewOpen = false;
+
+function rand(len) {
+  var c = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  var s = '';
+  for (var i = 0; i < len; i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+
+function cdnLinks(name) {
+  return [
+    { label: 'esm.sh', url: 'https://esm.sh/' + name + '/index.html' },
+    { label: 'unpkg',  url: 'https://unpkg.com/' + name + '/index.html' },
+  ];
+}
+
+function updateSuffixPreview() {
+  var prefix = (document.getElementById('prefix').value.trim().replace(/[^a-z0-9-]/gi, '-').toLowerCase()) || 'mypackage';
+  document.getElementById('opt4').textContent = '4 chars \u2014 ' + prefix + '-a3k9';
+  document.getElementById('opt6').textContent = '6 chars \u2014 ' + prefix + '-a3k9x2';
+  document.getElementById('opt8').textContent = '8 chars \u2014 ' + prefix + '-a3k9x2m1';
+}
+
+function generate() {
+  
+  var token = document.getElementById("token").value.trim();
+  if (!token) { alert("Please enter your npm token."); return; }
+  var prefix = (document.getElementById('prefix').value.trim().replace(/[^a-z0-9-]/gi, '-').toLowerCase()) || 'mypackage';
+  var count  = Math.min(500, Math.max(1, parseInt(document.getElementById('count').value) || 10));
+  var delay  = parseInt(document.getElementById('delay').value) || 3000;
+  var len    = parseInt(document.getElementById('suffixLen').value);
+  var html   = document.getElementById('code').value;
+
+  
+  if (!html.trim()) { alert('Please paste your HTML.'); return; }
+
+  var names = new Set();
+  while (names.size < count) names.add(prefix + '-' + rand(len));
+  generatedNames = Array.from(names);
+
+  // Build index.js content: HTML as a JS string export
+  var indexJs = 'var html = ' + JSON.stringify(html) + ';\nmodule.exports = html;\nmodule.exports.default = html;\nmodule.exports.html = html;\n';
+
+  // Fill in the template
+  var template = document.getElementById('nodeTemplate').textContent;
+  var script = template
+    
+    .replace('__TOKEN__', JSON.stringify(token))
+    .replace('__DELAY__', String(delay))
+    .replace('__INDEX_JS__', JSON.stringify(indexJs))
+    .replace('__HTML__', JSON.stringify(html))
+    .replace('__NAMES__', JSON.stringify(generatedNames, null, 2));
+
+  document.getElementById('scriptOut').value = script;
+  document.getElementById('scriptSection').classList.remove('hidden');
+  document.getElementById('successMsg').textContent = generatedNames.length + ' packages · ' + (generatedNames.length * 2) + ' CDN links total';
+  document.getElementById('previewBtn').classList.remove('hidden');
+  document.getElementById('copyAllBtn').classList.remove('hidden');
+  renderPreview();
+  document.getElementById('scriptSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyScript() {
+  var ta = document.getElementById('scriptOut');
+  var btn = document.querySelector('[onclick="copyScript()"]');
+  navigator.clipboard.writeText(ta.value).then(function() {
+    var orig = btn.textContent;
+    btn.textContent = 'Copied to clipboard!';
+    setTimeout(function() { btn.textContent = orig; }, 2000);
+  });
+}
+
+function renderPreview() {
+  var list = document.getElementById('previewList');
+  list.innerHTML = '';
+  generatedNames.forEach(function(name) {
+    var g = document.createElement('div');
+    g.className = 'pkg-group';
+    var h = document.createElement('div');
+    h.className = 'pkg-name';
+    h.textContent = name;
+    g.appendChild(h);
+    cdnLinks(name).forEach(function(item) {
+      var row = document.createElement('div');
+      row.className = 'cdn-row';
+      var lbl = document.createElement('span'); lbl.className = 'cdn-label'; lbl.textContent = item.label;
+      var url = document.createElement('span'); url.className = 'cdn-url'; url.textContent = item.url;
+      var btn = document.createElement('button'); btn.className = 'cdn-copy'; btn.textContent = 'copy';
+      btn.onclick = (function(u) { return function() {
+        navigator.clipboard.writeText(u).then(function() {
+          btn.textContent = 'ok!';
+          setTimeout(function() { btn.textContent = 'copy'; }, 1500);
+        });
+      }; })(item.url);
+      row.appendChild(lbl); row.appendChild(url); row.appendChild(btn);
+      g.appendChild(row);
+    });
+    list.appendChild(g);
+  });
+  document.getElementById('previewTitle').textContent = generatedNames.length + ' packages · ' + (generatedNames.length * 2) + ' CDN links';
+}
+
+function togglePreview() {
+  previewOpen = !previewOpen;
+  document.getElementById('previewWrap').classList.toggle('hidden', !previewOpen);
+  document.getElementById('previewBtn').textContent = previewOpen ? 'Hide preview' : 'Preview CDN links';
+}
+
+function copyAllLinks() {
+  var lines = [];
+  generatedNames.forEach(function(name) {
+    lines.push(name);
+    cdnLinks(name).forEach(function(item) { lines.push('  ' + item.label + ': ' + item.url); });
+    lines.push('');
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(function() {
+    var btn = document.getElementById('copyAllBtn');
+    var orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(function() { btn.textContent = orig; }, 2000);
+  });
+}
+
+function copyCmd(el) {
+  navigator.clipboard.writeText(el.textContent.trim()).then(function() {
+    el.classList.add('copied');
+    setTimeout(function() { el.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
